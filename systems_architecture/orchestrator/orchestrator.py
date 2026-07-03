@@ -1,145 +1,274 @@
 from __future__ import annotations
 
 import json
-import shutil
-import time
-from dataclasses import dataclass
-from datetime import datetime
+import os
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-
-ROOT = Path(__file__).resolve().parents[2]
-ORCH = ROOT / "systems_architecture" / "orchestrator"
-
-TASK_QUEUE = ORCH / "task_queue"
-COMPLETED = ORCH / "completed"
-FAILED = ORCH / "failed"
-LOGS = ORCH / "logs"
-AGENT_CONFIG = ORCH / "config" / "agents.json"
+from systems_architecture.orchestrator.config.contract import TaskContract, TaskStatus
 
 
-@dataclass(frozen=True)
-class Task:
-    task_id: str
-    task_type: str
-    agent: str
-    payload: dict[str, Any]
-    source_file: Path
+class IdempotencyStore:
+    def __init__(self, root: Path):
+        self.root = root
+        self.root.mkdir(parents=True, exist_ok=True)
+
+    def claim(self, idempotency_key: str, contract_id: str) -> bool:
+        marker = self.root / f"{idempotency_key}.claim"
+        try:
+            fd = os.open(str(marker), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            with os.fdopen(fd, "w") as file:
+                file.write(contract_id)
+            return True
+        except FileExistsError:
+            return marker.read_text(encoding="utf-8").strip() == contract_id
+
+    def release(self, idempotency_key: str, contract_id: str) -> None:
+        marker = self.root / f"{idempotency_key}.claim"
+        if marker.exists() and marker.read_text(encoding="utf-8").strip() == contract_id:
+            marker.unlink()
+
+    def existing_result(self, idempotency_key: str) -> dict[str, Any] | None:
+        result_file = self.root / f"{idempotency_key}.result"
+        if result_file.exists():
+            return json.loads(result_file.read_text(encoding="utf-8"))
+        return None
+
+    def store_result(self, idempotency_key: str, artifacts: dict[str, Any]) -> None:
+        result_file = self.root / f"{idempotency_key}.result"
+        result_file.write_text(json.dumps(artifacts, indent=2), encoding="utf-8")
 
 
-def log(message: str) -> None:
-    LOGS.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.now().isoformat(timespec="seconds")
-    line = f"[{stamp}] {message}"
-    print(line, flush=True)
-    with (LOGS / "orchestrator.log").open("a", encoding="utf-8") as file:
-        file.write(line + "\n")
+class ProjectRegistry:
+    def __init__(self, root: Path):
+        self.root = root
+        self.root.mkdir(parents=True, exist_ok=True)
 
+    def _path(self, project: str) -> Path:
+        safe_project = project.replace("/", "_").replace("\\", "_").replace(":", "_")
+        return self.root / f"{safe_project}.json"
 
-def load_json(path: Path) -> dict[str, Any]:
-    return json.loads(path.read_text(encoding="utf-8"))
+    def get_state(self, project: str, default: str = "ingested") -> str:
+        path = self._path(project)
+        if not path.exists():
+            return default
+        return str(json.loads(path.read_text(encoding="utf-8"))["lifecycle_state"])
 
-
-def save_json(path: Path, data: dict[str, Any]) -> None:
-    path.write_text(json.dumps(data, indent=2), encoding="utf-8")
-
-
-def load_agent_registry() -> dict[str, Any]:
-    return load_json(AGENT_CONFIG)
-
-
-def parse_task(path: Path) -> Task:
-    data = load_json(path)
-
-    return Task(
-        task_id=str(data["task_id"]),
-        task_type=str(data["task_type"]),
-        agent=str(data["agent"]),
-        payload=dict(data.get("payload", {})),
-        source_file=path,
-    )
-
-
-def validate_task(task: Task, registry: dict[str, Any]) -> None:
-    agents = registry["agents"]
-
-    if task.agent not in agents:
-        raise ValueError(f"Unknown agent: {task.agent}")
-
-    agent = agents[task.agent]
-
-    if not agent.get("enabled", False):
-        raise ValueError(f"Agent disabled: {task.agent}")
-
-    if task.task_type not in agent["task_types"]:
-        raise ValueError(
-            f"Task type '{task.task_type}' is not allowed for agent '{task.agent}'"
+    def advance(self, project: str, new_state: str) -> None:
+        path = self._path(project)
+        history: list[dict[str, str]] = []
+        if path.exists():
+            history = json.loads(path.read_text(encoding="utf-8")).get("history", [])
+        history.append({"state": new_state, "at": datetime.now(timezone.utc).isoformat()})
+        path.write_text(
+            json.dumps({"lifecycle_state": new_state, "history": history}, indent=2),
+            encoding="utf-8",
         )
 
 
-def execute_task(task: Task) -> dict[str, Any]:
-    # Stub executor. Real agents plug in here.
-    return {
-        "task_id": task.task_id,
-        "agent": task.agent,
-        "task_type": task.task_type,
-        "status": "completed",
-        "executed_at": datetime.now().isoformat(timespec="seconds"),
-        "payload_received": task.payload,
-    }
+class Orchestrator:
+    def __init__(self, base_dir: str):
+        self.base = Path(base_dir)
+        self.queue_dir = self.base / "task_queue"
+        self.processing_dir = self.base / "processing"
+        self.verifying_dir = self.base / "verifying"
+        self.completed_dir = self.base / "completed"
+        self.failed_dir = self.base / "failed"
+        self.logs_dir = self.base / "logs"
 
+        for directory in (
+            self.queue_dir,
+            self.processing_dir,
+            self.verifying_dir,
+            self.completed_dir,
+            self.failed_dir,
+            self.logs_dir,
+        ):
+            directory.mkdir(parents=True, exist_ok=True)
 
-def move_task(path: Path, destination: Path) -> None:
-    destination.mkdir(parents=True, exist_ok=True)
-    shutil.move(str(path), str(destination / path.name))
+        self.idempotency = IdempotencyStore(self.base / "config" / "idempotency_store")
+        self.projects = ProjectRegistry(self.base / "config" / "projects")
 
+    def submit(self, contract: TaskContract) -> TaskContract:
+        cached = self.idempotency.existing_result(contract.idempotency_key)
+        if cached is not None:
+            contract.status = TaskStatus.COMPLETED
+            contract.artifacts = cached
+            contract.log_event("duplicate_short_circuit", idempotency_key=contract.idempotency_key)
+            self._write(contract, self.completed_dir)
+            return contract
 
-def process_task_file(path: Path) -> None:
-    registry = load_agent_registry()
-    task = parse_task(path)
+        contract.log_event("submitted")
+        self._write(contract, self.queue_dir)
+        return contract
 
-    log(f"Queued task: {task.task_id} agent={task.agent} type={task.task_type}")
+    def claim_next(self, target_agent: str) -> TaskContract | None:
+        for path in sorted(self.queue_dir.glob("*.json")):
+            contract = self._read(path)
 
-    try:
-        validate_task(task, registry)
-        result = execute_task(task)
+            if contract.target_agent != target_agent:
+                continue
 
-        result_path = COMPLETED / f"{task.task_id}_result.json"
-        COMPLETED.mkdir(parents=True, exist_ok=True)
-        save_json(result_path, result)
+            if not self._dependencies_met(contract):
+                continue
 
-        move_task(path, COMPLETED)
-        log(f"Completed task: {task.task_id}")
+            destination = self.processing_dir / path.name
+            try:
+                os.rename(path, destination)
+            except FileNotFoundError:
+                continue
 
-    except Exception as exc:
-        error = {
-            "task_file": str(path),
-            "status": "failed",
-            "error": repr(exc),
-            "failed_at": datetime.now().isoformat(timespec="seconds"),
-        }
+            if not self.idempotency.claim(
+                contract.idempotency_key,
+                str(contract.contract_id),
+            ):
+                cached = self.idempotency.existing_result(contract.idempotency_key)
+                contract.status = TaskStatus.COMPLETED
+                contract.artifacts = cached or {}
+                self._write(contract, self.completed_dir, remove_from=destination)
+                continue
 
-        FAILED.mkdir(parents=True, exist_ok=True)
-        save_json(FAILED / f"{path.stem}_error.json", error)
-        move_task(path, FAILED)
-        log(f"Failed task: {path.name} error={repr(exc)}")
+            contract.status = TaskStatus.PROCESSING
+            contract.heartbeat_at = datetime.now(timezone.utc)
+            contract.log_event("claimed", agent=target_agent)
+            self._write(contract, self.processing_dir)
+            return contract
 
+        return None
 
-def scan_once() -> None:
-    TASK_QUEUE.mkdir(parents=True, exist_ok=True)
+    def _dependencies_met(self, contract: TaskContract) -> bool:
+        if not contract.depends_on:
+            return True
 
-    for path in sorted(TASK_QUEUE.glob("*.json")):
-        process_task_file(path)
+        completed_ids = {path.stem for path in self.completed_dir.glob("*.json")}
+        return all(str(dependency) in completed_ids for dependency in contract.depends_on)
 
+    def sweep_blocked_tasks(self) -> dict[str, int]:
+        blocked = 0
+        unblocked = 0
 
-def run_forever() -> None:
-    log("Imperator orchestrator started.")
+        for path in sorted(self.queue_dir.glob("*.json")):
+            contract = self._read(path)
+            dependencies_met = self._dependencies_met(contract)
 
-    while True:
-        scan_once()
-        time.sleep(5)
+            if not dependencies_met and contract.status != TaskStatus.BLOCKED:
+                contract.status = TaskStatus.BLOCKED
+                contract.log_event("blocked", depends_on=[str(item) for item in contract.depends_on])
+                self._write(contract, self.queue_dir)
+                blocked += 1
 
+            elif dependencies_met and contract.status == TaskStatus.BLOCKED:
+                contract.status = TaskStatus.PENDING
+                contract.log_event("unblocked")
+                self._write(contract, self.queue_dir)
+                unblocked += 1
 
-if __name__ == "__main__":
-    run_forever()
+        return {"blocked": blocked, "unblocked": unblocked}
+
+    def heartbeat(self, contract: TaskContract) -> None:
+        contract.heartbeat_at = datetime.now(timezone.utc)
+        self._write(contract, self.processing_dir)
+
+    def complete(self, contract: TaskContract, artifacts: dict[str, Any]) -> None:
+        contract.artifacts = artifacts
+        source = self.processing_dir / f"{contract.contract_id}.json"
+
+        needs_simulation = (
+            contract.simulation_required
+            and contract.simulation_runs_completed < contract.simulation_runs_required
+        )
+
+        if needs_simulation:
+            contract.status = TaskStatus.VERIFYING
+            contract.log_event(
+                "awaiting_simulation",
+                runs_completed=contract.simulation_runs_completed,
+                runs_required=contract.simulation_runs_required,
+            )
+            self._write(contract, self.verifying_dir, remove_from=source)
+            return
+
+        self._finalize_completion(contract, source)
+
+    def record_simulation_batch(
+        self,
+        contract: TaskContract,
+        passed_runs: int,
+        failed_runs: int = 0,
+        **detail: Any,
+    ) -> None:
+        source = self.verifying_dir / f"{contract.contract_id}.json"
+
+        if failed_runs > 0:
+            contract.log_event(
+                "simulation_batch_failed",
+                passed_runs=passed_runs,
+                failed_runs=failed_runs,
+                **detail,
+            )
+            self.fail(contract, reason="simulation_failed", src_dir=self.verifying_dir)
+            return
+
+        contract.simulation_runs_completed += passed_runs
+        contract.log_event(
+            "simulation_batch_passed",
+            passed_runs=passed_runs,
+            runs_completed=contract.simulation_runs_completed,
+            runs_required=contract.simulation_runs_required,
+            **detail,
+        )
+
+        if contract.simulation_runs_completed >= contract.simulation_runs_required:
+            self._finalize_completion(contract, source)
+        else:
+            self._write(contract, self.verifying_dir)
+
+    def _finalize_completion(self, contract: TaskContract, source: Path) -> None:
+        contract.status = TaskStatus.COMPLETED
+        contract.log_event("completed")
+        self.idempotency.store_result(contract.idempotency_key, contract.artifacts)
+        contract.lifecycle_state = contract.lifecycle_state.__class__(self.projects.get_state(contract.project, default="verified"))
+        self._write(contract, self.completed_dir, remove_from=source)
+
+    def fail(self, contract: TaskContract, reason: str, src_dir: Path | None = None) -> None:
+        contract.retry_count += 1
+        contract.log_event("validation_failed", reason=reason, retry_count=contract.retry_count)
+
+        source = (src_dir or self.processing_dir) / f"{contract.contract_id}.json"
+
+        if contract.can_retry():
+            contract.status = TaskStatus.PENDING
+            self._write(contract, self.queue_dir, remove_from=source)
+        else:
+            contract.status = TaskStatus.ESCALATED
+            contract.log_event("escalated_to_review", reason="max_retries_exceeded")
+            self.idempotency.release(contract.idempotency_key, str(contract.contract_id))
+            self._write(contract, self.failed_dir, remove_from=source)
+
+    def sweep_hung_tasks(self) -> int:
+        requeued = 0
+
+        for path in sorted(self.processing_dir.glob("*.json")):
+            contract = self._read(path)
+            if contract.is_hung():
+                contract.log_event("hang_detected", timeout_secs=contract.timeout_secs)
+                self.fail(contract, reason="agent_heartbeat_timeout")
+                requeued += 1
+
+        return requeued
+
+    def _write(
+        self,
+        contract: TaskContract,
+        destination_directory: Path,
+        remove_from: Path | None = None,
+    ) -> None:
+        destination = destination_directory / f"{contract.contract_id}.json"
+        destination.write_text(contract.model_dump_json(indent=2), encoding="utf-8")
+
+        if remove_from and remove_from.exists() and remove_from != destination:
+            remove_from.unlink()
+
+    def _read(self, path: Path) -> TaskContract:
+        return TaskContract.model_validate_json(path.read_text(encoding="utf-8"))
