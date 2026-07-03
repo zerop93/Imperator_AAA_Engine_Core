@@ -1,0 +1,3 @@
+Create a Secutor heavy helmet.
+It should shunt 60 percent impact into stamina and leak 40 percent into health.
+It should be heavy bronze with low visibility but high frontal protection.

@@ -1,0 +1,11 @@
+[2026-07-03 00:38:24] Project Gladiator daemon started.
+[2026-07-03 00:38:24] Root: C:\Users\giggl\Desktop\Project_Gladiator
+[2026-07-03 00:38:24] Ollama model: qwen2.5:14b
+[2026-07-03 00:41:44] Processed design file: secutor_helm_note.txt
+[2026-07-03 00:41:44] Wrote Ollama report: secutor_helm_note_ollama.json
+[2026-07-03 00:50:27] Project Gladiator daemon started.
+[2026-07-03 00:50:27] Root: C:\Users\giggl\Desktop\Project_Gladiator
+[2026-07-03 00:50:27] Ollama model: qwen2.5:14b
+[2026-07-03 00:55:02] Found design file: retiarius_trident_note.txt
+[2026-07-03 00:55:12] Processed design file: retiarius_trident_note.txt
+[2026-07-03 00:55:12] Wrote report: C:\Users\giggl\Desktop\Project_Gladiator\reports\retiarius_trident_note_ollama.json

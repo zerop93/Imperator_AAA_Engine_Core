@@ -1,0 +1,13 @@
+{
+  "type": "design_rule_or_asset",
+  "name": "secutor_heavy_helmet",
+  "category": "armor",
+  "summary": "A Secutor heavy helmet that shunts 60% of impact into stamina and leaks 40% into health, designed in heavy bronze with low visibility but high frontal protection.",
+  "manifest_updates": {
+    "secutor_helm_stamina_shunt": 0.6,
+    "secutor_helm_health_leak": 0.4
+  },
+  "blender_tasks": [],
+  "unreal_tasks": [],
+  "risk_flags": []
+}

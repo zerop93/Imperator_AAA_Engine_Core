@@ -1,0 +1,23 @@
+{
+    "name": "Sovereign_Valkyrie_Beta1",
+    "height_cm": 182,
+    "weapon_mass_kg": 3.2,
+    "weapon_balance_point_cm": 8.0,
+    "muscle_layout": {
+        "neck": 12.0,
+        "shoulders": 15.0,
+        "upper_arm": 14.0,
+        "lower_arm": 10.0,
+        "abs": 12.0,
+        "obliques": 10.0,
+        "lower_back": 15.0,
+        "upper_back": 16.0,
+        "upper_leg": 28.0,
+        "lower_leg": 14.0
+    },
+    "armor_layout": {
+        "HEAD": 45,
+        "CHEST": 120,
+        "ARM": 45
+    }
+}

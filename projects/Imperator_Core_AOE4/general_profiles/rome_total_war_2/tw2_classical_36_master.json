@@ -1,0 +1,152 @@
+{
+    "mod_name": "Imperator_Core_TW2_36_Classical_Immortal_Pantheon",
+    "engine_targets": [
+        "Rome_Total_War_2"
+    ],
+    "registry": {
+        "alexander_the_great": {
+            "battle_floor": 0.85,
+            "tactical": "CAVALRY_WEDGE_SHOCK"
+        },
+        "scipio_africanus": {
+            "battle_floor": 0.45,
+            "tactical": "ADAPTIVE_RESERVE_FLANK_BOX"
+        },
+        "julius_caesar": {
+            "battle_floor": 0.65,
+            "tactical": "ACIES_TRIPLEX_RESERVE"
+        },
+        "hannibal_barca": {
+            "battle_floor": 0.3,
+            "tactical": "CONCAVE_RETREAT_ENVELOPE"
+        },
+        "trajan": {
+            "battle_floor": 0.55,
+            "tactical": "COMBINED_ARMS_SHIELD_WALL"
+        },
+        "xerxes": {
+            "battle_floor": 0.9,
+            "tactical": "CONTINUOUS_MASS_SWARM"
+        },
+        "cleopatra": {
+            "battle_floor": 0.25,
+            "tactical": "MORALE_DRAIN_FEINT"
+        },
+        "philip_the_great": {
+            "battle_floor": 0.75,
+            "tactical": "INTERLOCKING_SARISSA_ANVIL"
+        },
+        "miltiades": {
+            "battle_floor": 0.7,
+            "tactical": "DOUBLE_FLANK_SQUEEZE"
+        },
+        "themistocles": {
+            "battle_floor": 0.6,
+            "tactical": "CHOKE_LANE_NAVAL_RAM"
+        },
+        "leonidas": {
+            "battle_floor": 0.1,
+            "tactical": "SHIELD_WALL_PASS_LOCK"
+        },
+        "joshua": {
+            "battle_floor": 0.8,
+            "tactical": "PSYCHOLOGICAL_PANIC_BREACH"
+        },
+        "pyrrhus_of_epirus": {
+            "battle_floor": 0.75,
+            "tactical": "ELEPHANT_LINE_BREACH"
+        },
+        "epaminondas": {
+            "battle_floor": 0.5,
+            "tactical": "OBLIQUE_LOADED_WING_SWEEP"
+        },
+        "achilles": {
+            "battle_floor": 0.95,
+            "tactical": "HEROIC_LEADER_SNIP_WEDGE"
+        },
+        "hector": {
+            "battle_floor": 0.1,
+            "tactical": "BULWARK_SHIELD_WALL_LOCK"
+        },
+        "mark_antony": {
+            "battle_floor": 0.85,
+            "tactical": "FRONTAL_LINE_CRUSH"
+        },
+        "marcus_aurelius": {
+            "battle_floor": 0.3,
+            "tactical": "ELASTIC_DEFENSE_CONTAIN"
+        },
+        "brennus": {
+            "battle_floor": 0.9,
+            "tactical": "FURIOUS_CELTIC_WEDGE"
+        },
+        "theologian_pirates": {
+            "battle_floor": 0.6,
+            "tactical": "MARITIME_BOARDING_LOCK"
+        },
+        "jugurtha": {
+            "battle_floor": 0.4,
+            "tactical": "DESERT_FEIGNED_RETREAT"
+        },
+        "maharbal": {
+            "battle_floor": 0.85,
+            "tactical": "INSTANT_REAR_SHATTER"
+        },
+        "alaric_i": {
+            "battle_floor": 0.75,
+            "tactical": "GOTH_LINE_SMASH"
+        },
+        "gaiseric": {
+            "battle_floor": 0.65,
+            "tactical": "VANDAL_BEACH_LANDING"
+        },
+        "totila": {
+            "battle_floor": 0.35,
+            "tactical": "FABIAN_BOW_GRIND"
+        },
+        "spartacus": {
+            "battle_floor": 0.9,
+            "tactical": "GLADIATOR_FLANK_AMBUSH"
+        },
+        "attila_the_hun": {
+            "battle_floor": 0.9,
+            "tactical": "NOMADIC_CANTABRIAN_SWARM"
+        },
+        "vercingetorix": {
+            "battle_floor": 0.8,
+            "tactical": "SCORCHED_EARTH_AMBUSH"
+        },
+        "arminius": {
+            "battle_floor": 0.85,
+            "tactical": "EXTENDED_COLUMN_STRIKE"
+        },
+        "mithridates_vi": {
+            "battle_floor": 0.8,
+            "tactical": "CHARIOT_SCYTHE_SWEEP"
+        },
+        "surena": {
+            "battle_floor": 0.7,
+            "tactical": "NOMADIC_CANTABRIAN_LOOP"
+        },
+        "shapur_i": {
+            "battle_floor": 0.85,
+            "tactical": "CATAPHRACT_IRON_SLEDGE"
+        },
+        "seleucus_i": {
+            "battle_floor": 0.75,
+            "tactical": "ELEPHANT_PHALANX_GRID"
+        },
+        "hamilcar_barca": {
+            "battle_floor": 0.3,
+            "tactical": "MOUNTAIN_EDGE_HARASS"
+        },
+        "syphax": {
+            "battle_floor": 0.75,
+            "tactical": "CRESCENT_REAR_SHATTER"
+        },
+        "zenobia": {
+            "battle_floor": 0.45,
+            "tactical": "ELASTIC_COUNTER_FLANK"
+        }
+    }
+}

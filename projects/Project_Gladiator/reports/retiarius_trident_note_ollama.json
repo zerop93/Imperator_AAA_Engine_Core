@@ -1,0 +1,12 @@
+{
+  "type": "design_rule_or_asset",
+  "name": "Retiarius Trident",
+  "category": "weapon",
+  "summary": "A long-reach trident used by a Retiarius gladiator, designed [K
+for net-and-trident tactics in combat.",
+  "manifest_updates": {},
+  "blender_tasks": ["model_trident", "add_net_attachment"],
+  "unreal_tasks": ["implement_high_stamina_recovery_script", "create_specia[14D[K
+"create_special_attack_animation"],
+  "risk_flags": []
+}

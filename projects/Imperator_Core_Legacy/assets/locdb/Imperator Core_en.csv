@@ -1,0 +1,3 @@
+﻿ID,Pipeline,PipelineStage,Notes,TranslationNotes,Tags,Text
+1,,,Mod name.,,,Imperator Core AI Overlay
+2,,,Mod description.,,,"A next-generation gameplay and logic overhaul. This tuning mod intercepts default AI micro-actions, introducing Fitts' Law human cognitive reaction time latencies (150ms-320ms caps) and strict APM limitations alongside an optimized 0.67 aggression floor matrix. Pure mathematical autonomous logic."
