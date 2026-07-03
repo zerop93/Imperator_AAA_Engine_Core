@@ -1,0 +1,9 @@
+{
+  "task_id": "test_programming_001",
+  "agent": "programming",
+  "task_type": "code_review",
+  "payload": {
+    "project": "Project_Gladiator",
+    "target": "GladiatorCharacter.cpp"
+  }
+}

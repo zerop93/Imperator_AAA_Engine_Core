@@ -1,0 +1,32 @@
+{
+  "agents": {
+    "programming": {
+      "enabled": true,
+      "task_types": ["code_generate", "code_review", "test_run", "build_project"]
+    },
+    "marketing": {
+      "enabled": true,
+      "task_types": ["campaign_plan", "copy_generate", "market_report"]
+    },
+    "inventory": {
+      "enabled": true,
+      "task_types": ["asset_register", "stock_check", "equipment_log"]
+    },
+    "payroll": {
+      "enabled": true,
+      "task_types": ["payroll_estimate", "labor_log", "cost_report"]
+    },
+    "dnr": {
+      "enabled": true,
+      "task_types": ["research_note", "design_rule", "risk_review"]
+    },
+    "blender": {
+      "enabled": true,
+      "task_types": ["mesh_blockout", "asset_export"]
+    },
+    "unreal": {
+      "enabled": true,
+      "task_types": ["unreal_import", "unreal_build", "unreal_test"]
+    }
+  }
+}
