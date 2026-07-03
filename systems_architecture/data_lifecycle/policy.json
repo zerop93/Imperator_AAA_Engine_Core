@@ -1,0 +1,30 @@
+{
+  "mode": "safe_archive_only",
+  "never_delete_without_user_approval": true,
+  "active_days": 14,
+  "dormant_days": 30,
+  "archive_after_days": 60,
+  "scan_targets": [
+    "Project_Gladiator/logs",
+    "Project_Gladiator/reports",
+    "Project_Gladiator/generated_blender",
+    "Project_Gladiator/exported_assets",
+    "systems_architecture/orchestrator/logs",
+    "systems_architecture/simulation/receipts"
+  ],
+  "skip_dirs": [
+    ".git",
+    ".venv",
+    "Binaries",
+    "Intermediate",
+    "Saved",
+    "DerivedDataCache",
+    "__pycache__"
+  ],
+  "archive_extensions": [
+    ".log",
+    ".json",
+    ".txt",
+    ".csv"
+  ]
+}

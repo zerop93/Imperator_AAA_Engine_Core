@@ -1,0 +1,36 @@
+{
+  "created_at": "2026-07-03T15:46:18",
+  "total_files": 4,
+  "total_size_bytes": 1808,
+  "states": {
+    "ACTIVE": 4,
+    "DORMANT": 0,
+    "ARCHIVE_CANDIDATE": 0
+  },
+  "files": [
+    {
+      "path": "Project_Gladiator/logs/daemon.log",
+      "size_bytes": 757,
+      "age_days": 0.09,
+      "state": "ACTIVE"
+    },
+    {
+      "path": "Project_Gladiator/reports/retiarius_trident_note_ollama.json",
+      "size_bytes": 448,
+      "age_days": 0.09,
+      "state": "ACTIVE"
+    },
+    {
+      "path": "Project_Gladiator/reports/secutor_helm_note_ollama.json",
+      "size_bytes": 453,
+      "age_days": 0.09,
+      "state": "ACTIVE"
+    },
+    {
+      "path": "systems_architecture/orchestrator/logs/orchestrator.log",
+      "size_bytes": 150,
+      "age_days": 0.071,
+      "state": "ACTIVE"
+    }
+  ]
+}
