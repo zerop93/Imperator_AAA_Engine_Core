@@ -1,0 +1,21 @@
+﻿[
+  {
+    "asset": "arena_proxy_oval",
+    "type": "arena_proxy",
+    "constraints": {"max_dimension_m": 50},
+    "request": {
+      "materials": [
+        {"object_name": "arena_floor_oval_proxy", "material_name": "sand_floor", "base_color": [0.76, 0.70, 0.50], "roughness_value": 0.9},
+        {"object_name": "outer_wall_proxy", "material_name": "stone_wall", "base_color": [0.5, 0.5, 0.5], "roughness_value": 0.8},
+        {"object_name": "inner_combat_ring_marker", "material_name": "chalk_marking", "base_color": [0.9, 0.9, 0.85], "roughness_value": 0.6},
+        {"object_name": "north_gate_proxy", "material_name": "wood_gate", "base_color": [0.4, 0.25, 0.15], "roughness_value": 0.7},
+        {"object_name": "south_gate_proxy", "material_name": "wood_gate", "base_color": [0.4, 0.25, 0.15], "roughness_value": 0.7},
+        {"object_name": "west_stands_proxy", "material_name": "stone_stands", "base_color": [0.5, 0.5, 0.5], "roughness_value": 0.8},
+        {"object_name": "east_stands_proxy", "material_name": "stone_stands", "base_color": [0.5, 0.5, 0.5], "roughness_value": 0.8},
+        {"object_name": "imperial_viewing_box_proxy", "material_name": "royal_purple", "base_color": [0.45, 0.08, 0.45], "roughness_value": 0.4},
+        {"object_name": "central_spina_proxy", "material_name": "stone_spina", "base_color": [0.5, 0.5, 0.5], "roughness_value": 0.8},
+        {"object_name": "navmesh_bounds_proxy", "material_name": "debug_grey", "base_color": [0.3, 0.3, 0.3], "roughness_value": 1.0}
+      ]
+    }
+  }
+]

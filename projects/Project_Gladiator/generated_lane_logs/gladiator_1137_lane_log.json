@@ -1,0 +1,50 @@
+{
+  "ticket_id": "BLEND-3a8bb8fa",
+  "asset_name": "gladiator_1137",
+  "ticket": "C:\\Users\\giggl\\OneDrive\\Documents\\GitHub\\Imperator_AAA_Engine_Core\\projects\\Project_Gladiator\\generated_tickets\\gladiator_1137_ticket.json",
+  "lane_events": [
+    {
+      "asset_name": "gladiator_1137",
+      "lane": "mesh_lane",
+      "status": "placeholder_complete",
+      "completed_at": "2026-07-04T09:50:58"
+    },
+    {
+      "asset_name": "gladiator_1137",
+      "lane": "assembly_lane",
+      "status": "placeholder_complete",
+      "completed_at": "2026-07-04T09:50:58"
+    },
+    {
+      "asset_name": "gladiator_1137",
+      "lane": "material_lane",
+      "status": "placeholder_complete",
+      "completed_at": "2026-07-04T09:50:58"
+    },
+    {
+      "asset_name": "gladiator_1137",
+      "lane": "lighting_lane",
+      "status": "placeholder_complete",
+      "completed_at": "2026-07-04T09:50:58"
+    },
+    {
+      "asset_name": "gladiator_1137",
+      "lane": "camera_preview_lane",
+      "status": "placeholder_complete",
+      "completed_at": "2026-07-04T09:50:58"
+    },
+    {
+      "asset_name": "gladiator_1137",
+      "lane": "export_lane",
+      "status": "placeholder_complete",
+      "completed_at": "2026-07-04T09:50:58"
+    },
+    {
+      "asset_name": "gladiator_1137",
+      "lane": "qa_lane",
+      "status": "placeholder_complete",
+      "completed_at": "2026-07-04T09:50:58"
+    }
+  ],
+  "meaning": "Lane log records what happened during work."
+}
