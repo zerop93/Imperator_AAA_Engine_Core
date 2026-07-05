@@ -2,3 +2,12 @@ __pycache__/
 *.pyc
 desktop.ini
 *.zip
+
+# Blender ticket pipeline output -- regenerable, not source
+projects/Project_Gladiator/generated_models/
+projects/Project_Gladiator/generated_previews/
+projects/Project_Gladiator/generated_tickets/
+projects/Project_Gladiator/generated_lane_logs/
+projects/Project_Gladiator/generated_receipts/
+projects/Project_Gladiator/generated_fbx/
+projects/Project_Gladiator/generated_glb/
