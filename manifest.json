@@ -1,21 +1,49 @@
 ﻿[
   {
-    "asset": "arena_proxy_oval",
+    "asset": "arena_regression_check",
     "type": "arena_proxy",
     "constraints": {"max_dimension_m": 50},
     "request": {
       "materials": [
-        {"object_name": "arena_floor_oval_proxy", "material_name": "sand_floor", "base_color": [0.76, 0.70, 0.50], "roughness_value": 0.9},
-        {"object_name": "outer_wall_proxy", "material_name": "stone_wall", "base_color": [0.5, 0.5, 0.5], "roughness_value": 0.8},
-        {"object_name": "inner_combat_ring_marker", "material_name": "chalk_marking", "base_color": [0.9, 0.9, 0.85], "roughness_value": 0.6},
-        {"object_name": "north_gate_proxy", "material_name": "wood_gate", "base_color": [0.4, 0.25, 0.15], "roughness_value": 0.7},
-        {"object_name": "south_gate_proxy", "material_name": "wood_gate", "base_color": [0.4, 0.25, 0.15], "roughness_value": 0.7},
-        {"object_name": "west_stands_proxy", "material_name": "stone_stands", "base_color": [0.5, 0.5, 0.5], "roughness_value": 0.8},
-        {"object_name": "east_stands_proxy", "material_name": "stone_stands", "base_color": [0.5, 0.5, 0.5], "roughness_value": 0.8},
+        {"object_name": "arena_floor_oval_proxy", "preset": "sand"},
+        {"object_name": "outer_wall_proxy", "preset": "stone"},
+        {"object_name": "west_stands_proxy", "preset": "stone"},
+        {"object_name": "east_stands_proxy", "preset": "stone"},
+        {"object_name": "central_spina_proxy", "preset": "stone"},
+        {"object_name": "north_gate_proxy", "preset": "oak"},
+        {"object_name": "south_gate_proxy", "preset": "oak"},
+        {"object_name": "inner_combat_ring_marker", "preset": "marble"},
         {"object_name": "imperial_viewing_box_proxy", "material_name": "royal_purple", "base_color": [0.45, 0.08, 0.45], "roughness_value": 0.4},
-        {"object_name": "central_spina_proxy", "material_name": "stone_spina", "base_color": [0.5, 0.5, 0.5], "roughness_value": 0.8},
         {"object_name": "navmesh_bounds_proxy", "material_name": "debug_grey", "base_color": [0.3, 0.3, 0.3], "roughness_value": 1.0}
       ]
+    }
+  },
+  {
+    "asset": "gladiator_test_01",
+    "type": "gladiator_character",
+    "constraints": {"max_tris": 20000},
+    "request": {
+      "rig": true,
+      "materials": [
+        {"object_name": "chest_proxy", "preset": "cow_leather"},
+        {"object_name": "waist_proxy", "preset": "cow_leather"},
+        {"object_name": "pelvis_proxy", "preset": "cow_leather"},
+        {"object_name": "head_proxy", "preset": "iron"},
+        {"object_name": "neck_proxy", "preset": "cow_leather"},
+        {"object_name": "foot_l_proxy", "preset": "cow_leather"},
+        {"object_name": "foot_r_proxy", "preset": "cow_leather"},
+        {"object_name": "hand_l_proxy", "preset": "cow_leather"},
+        {"object_name": "hand_r_proxy", "preset": "cow_leather"},
+        {"object_name": "lower_arm_l_proxy", "preset": "iron"},
+        {"object_name": "lower_arm_r_proxy", "preset": "iron"},
+        {"object_name": "upper_arm_l_proxy", "preset": "cow_leather"},
+        {"object_name": "upper_arm_r_proxy", "preset": "cow_leather"},
+        {"object_name": "lower_leg_l_proxy", "preset": "cow_leather"},
+        {"object_name": "lower_leg_r_proxy", "preset": "cow_leather"},
+        {"object_name": "upper_leg_l_proxy", "preset": "cow_leather"},
+        {"object_name": "upper_leg_r_proxy", "preset": "cow_leather"}
+      ],
+      "unreal_import": {"format": "fbx", "import_as_skeletal": true}
     }
   }
 ]

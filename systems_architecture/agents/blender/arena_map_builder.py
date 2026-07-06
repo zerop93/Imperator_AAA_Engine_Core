@@ -94,12 +94,10 @@ def main() -> None:
     clear_scene()
     build_arena()
     bpy.ops.wm.save_as_mainfile(filepath=str(out_stem.with_suffix(".blend")))
-    bpy.ops.export_scene.fbx(filepath=str(out_stem.with_suffix(".fbx")))
-    bpy.ops.export_scene.gltf(filepath=str(out_stem.with_suffix(".glb")), export_format="GLB")
     print(f"Saved: {out_stem.with_suffix('.blend')}")
-    print(f"Exported: {out_stem.with_suffix('.fbx')}")
-    print(f"Exported: {out_stem.with_suffix('.glb')}")
+    # Export no longer happens here -- see export_builder.py.
 
 
 if __name__ == "__main__":
     main()
+

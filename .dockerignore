@@ -1,0 +1,10 @@
+﻿.git/
+projects/
+Imperator_Art_Drop/
+**/__pycache__/
+**/*.pyc
+**/generated_models/
+**/generated_previews/
+**/generated_tickets/
+**/generated_lane_logs/
+**/generated_receipts/
