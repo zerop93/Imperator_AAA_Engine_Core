@@ -1,4 +1,4 @@
-﻿"""Headless Blender material builder.
+"""Headless Blender material builder.
 
 Opens an existing .blend (the asset's current state, after mesh_lane and
 assembly_lane), creates a Principled BSDF material per spec and assigns it
@@ -117,6 +117,19 @@ def build_material(material_name: str, spec: dict, object_name: str, failures: l
 
     for i, map_type in enumerate(MAP_TYPES):
         add_texture_node(nodes, links, bsdf, spec, map_type, object_name, i * 250, failures)
+
+    uv_scale = spec.get("uv_scale")
+    if uv_scale:
+        tex_nodes = [n for n in nodes if n.bl_idname == "ShaderNodeTexImage"]
+        if tex_nodes:
+            coord_node = nodes.new("ShaderNodeTexCoord")
+            mapping_node = nodes.new("ShaderNodeMapping")
+            mapping_node.inputs["Scale"].default_value = (uv_scale, uv_scale, 1.0)
+            coord_node.location = (bsdf.location.x - 1100, bsdf.location.y)
+            mapping_node.location = (bsdf.location.x - 900, bsdf.location.y)
+            links.new(coord_node.outputs["UV"], mapping_node.inputs["Vector"])
+            for tn in tex_nodes:
+                links.new(mapping_node.outputs["Vector"], tn.inputs["Vector"])
 
     return material
 
