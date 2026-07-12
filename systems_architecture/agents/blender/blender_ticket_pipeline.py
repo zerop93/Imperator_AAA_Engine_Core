@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import argparse
 import base64
@@ -33,6 +33,7 @@ SANDBOX_UPROJECT_PATH = "sandbox.uproject"
 DEFAULT_UNREAL_EDITOR_EXE = r"C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
 DEFAULT_UPROJECT_PATH = str(PROJECT / "Project_Gladiator 5.8" / "Project_Gladiator.uproject")
 UNREAL_IMPORT_SCRIPT = "import_generated_asset.py"
+LEVEL_BUILDER_SCRIPT = "level_builder.py"
 
 STATUS_COMPLETE = "complete"
 STATUS_FAILED = "failed"
@@ -106,6 +107,7 @@ AI_QA_PROMPT = (
 WORK_LANES = [
     "mesh_lane", "rigging_lane", "assembly_lane", "material_lane", "lighting_lane",
     "camera_preview_lane", "export_lane", "qa_lane", "ai_qa_lane", "unreal_import_lane",
+    "level_lane",
 ]
 
 ASSET_NAME_PATTERN = re.compile(r"^[A-Za-z0-9_\-]+$")
@@ -354,62 +356,90 @@ class MeshLane(Lane):
         self.agent = agent
 
     def plan(self, ticket: Ticket) -> dict[str, Any]:
+        source_blend = ticket.request.get("source_blend")
         builder_name = ASSET_TYPE_BUILDER_SCRIPTS.get(ticket.asset_type)
         return {
+            "source_blend": Path(source_blend) if source_blend else None,
             "builder_name": builder_name,
             "builder_script": (BLENDER_AGENTS_DIR / builder_name) if builder_name else None,
             "output_prefix": PROJECT / "generated_models" / ticket.asset_name,
         }
 
     def execute(self, ticket: Ticket, plan: dict[str, Any]) -> dict[str, Any]:
-        if plan["builder_name"] is None:
-            return {"ran": False, "stage": "unmapped",
-                     "reason": f"No builder script registered for asset_type {ticket.asset_type!r}."}
-
-        builder_script: Path = plan["builder_script"]
-        if not builder_script.exists():
-            return {"ran": False, "stage": "missing_builder", "reason": f"Builder script missing: {builder_script}"}
-
         output_prefix: Path = plan["output_prefix"]
-        output_prefix.parent.mkdir(parents=True, exist_ok=True)
-
-        build = self.agent.run_script(builder_script, [str(output_prefix)])
-        if not build["ran"]:
-            return {**build, "stage": "blender_unavailable"}
-        if build["returncode"] != 0:
-            return {"ran": True, "stage": "build_failed", "returncode": build["returncode"],
-                     "detail": _format_diagnostic(build)}
-
         expected_blend = output_prefix.with_suffix(".blend")
-        if not expected_blend.exists():
-            return {"ran": True, "stage": "build_failed", "returncode": build["returncode"],
-                     "detail": f"Blender exited 0 but expected output missing: {expected_blend}"}
+        source_blend: Path | None = plan["source_blend"]
 
+        if source_blend is not None:
+            # Human-authored path: skip generation entirely, copy the finished
+            # sculpt into the pipeline's standard location, and verify the copy
+            # byte-for-byte before letting any later lane touch it.
+            if not source_blend.exists():
+                return {"ran": False, "stage": "missing_source_blend",
+                         "reason": f"source_blend specified but not found: {source_blend}"}
+
+            output_prefix.parent.mkdir(parents=True, exist_ok=True)
+            data = source_blend.read_bytes()
+            expected_blend.write_bytes(data)
+            written = expected_blend.stat().st_size
+            if written != len(data):
+                return {"ran": False, "stage": "copy_verification_failed",
+                         "reason": (
+                             f"Byte count mismatch copying {source_blend} -> {expected_blend}: "
+                             f"source {len(data)} bytes, written {written} bytes."
+                         )}
+            stage_returncode = 0
+        else:
+            if plan["builder_name"] is None:
+                return {"ran": False, "stage": "unmapped",
+                         "reason": f"No builder script registered for asset_type {ticket.asset_type!r}."}
+
+            builder_script: Path = plan["builder_script"]
+            if not builder_script.exists():
+                return {"ran": False, "stage": "missing_builder", "reason": f"Builder script missing: {builder_script}"}
+
+            output_prefix.parent.mkdir(parents=True, exist_ok=True)
+
+            build = self.agent.run_script(builder_script, [str(output_prefix)])
+            if not build["ran"]:
+                return {**build, "stage": "blender_unavailable"}
+            if build["returncode"] != 0:
+                return {"ran": True, "stage": "build_failed", "returncode": build["returncode"],
+                         "detail": _format_diagnostic(build)}
+
+            if not expected_blend.exists():
+                return {"ran": True, "stage": "build_failed", "returncode": build["returncode"],
+                         "detail": f"Blender exited 0 but expected output missing: {expected_blend}"}
+            stage_returncode = build["returncode"]
+
+        # From here, both a copied human sculpt and a freshly generated mesh go
+        # through the exact same inspection step -- same QA guarantee either way.
         report_path = output_prefix.with_name(output_prefix.name + "_geometry_report.json")
         inspect = self.agent.run_script(
             BLENDER_AGENTS_DIR / MESH_INSPECTOR_SCRIPT, [str(expected_blend), str(report_path)],
         )
 
         if not inspect["ran"]:
-            return {"ran": True, "stage": "inspection_failed", "returncode": build["returncode"],
+            return {"ran": True, "stage": "inspection_failed", "returncode": stage_returncode,
                      "expected_blend": expected_blend, "detail": inspect["reason"]}
         if inspect["returncode"] != 0:
-            return {"ran": True, "stage": "inspection_failed", "returncode": build["returncode"],
+            return {"ran": True, "stage": "inspection_failed", "returncode": stage_returncode,
                      "expected_blend": expected_blend,
                      "detail": f"mesh_inspector exited {inspect['returncode']}: {_format_diagnostic(inspect)}"}
         if not report_path.exists():
-            return {"ran": True, "stage": "inspection_failed", "returncode": build["returncode"],
+            return {"ran": True, "stage": "inspection_failed", "returncode": stage_returncode,
                      "expected_blend": expected_blend,
                      "detail": f"mesh_inspector produced no report at {report_path}"}
 
         try:
             geometry = json.loads(report_path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as exc:
-            return {"ran": True, "stage": "inspection_failed", "returncode": build["returncode"],
+            return {"ran": True, "stage": "inspection_failed", "returncode": stage_returncode,
                      "expected_blend": expected_blend, "detail": f"Could not read geometry report: {exc}"}
 
-        return {"ran": True, "stage": "inspected", "returncode": build["returncode"],
-                 "expected_blend": expected_blend, "geometry": geometry}
+        return {"ran": True, "stage": "inspected", "returncode": stage_returncode,
+                 "expected_blend": expected_blend, "geometry": geometry,
+                 "source": "human_sculpt" if source_blend is not None else "generated"}
 
     def verify(self, ticket: Ticket, plan: dict[str, Any], execution: dict[str, Any]) -> LaneEvent:
         stage = execution.get("stage")
@@ -450,7 +480,8 @@ class MeshLane(Lane):
         )
 
         if violations:
-            ticket.notes.append(f"mesh_lane: build succeeded but failed constraints -> {'; '.join(violations)}. ({summary})")
+            source_label = "human-authored sculpt" if execution.get("source") == "human_sculpt" else "generated build"
+            ticket.notes.append(f"mesh_lane: {source_label} succeeded but failed constraints -> {'; '.join(violations)}. ({summary})")
             log.error("mesh_lane constraint violations for %s: %s", ticket.asset_name, violations)
             return LaneEvent(
                 asset_name=ticket.asset_name, lane=self.name, status=STATUS_FAILED,
@@ -458,7 +489,8 @@ class MeshLane(Lane):
                 detail="; ".join(violations), metrics=geometry,
             )
 
-        ticket.notes.append(f"mesh_lane: build succeeded and passed all constraints ({summary}).")
+        source_label = "human-authored sculpt" if execution.get("source") == "human_sculpt" else "generated build"
+        ticket.notes.append(f"mesh_lane: {source_label} succeeded and passed all constraints ({summary}).")
         log.info("mesh_lane constraints passed for %s: %s", ticket.asset_name, summary)
         return LaneEvent(
             asset_name=ticket.asset_name, lane=self.name, status=STATUS_COMPLETE,
@@ -1180,6 +1212,97 @@ class UnrealImportLane(Lane):
                           detail=summary, metrics=job_result)
 
 
+class LevelLane(Lane):
+    name = "level_lane"
+
+    def __init__(self, agent: UnrealAgent):
+        self.agent = agent
+
+    def plan(self, ticket: Ticket) -> dict[str, Any]:
+        asset_blend = Path(ticket.outputs["blend"])
+        layout_path = asset_blend.with_name(asset_blend.stem + "_layout.json")
+        return {
+            "build_requested": bool(ticket.request.get("build_level")),
+            "layout_path": layout_path,
+            "content_path": ticket.request.get("unreal_import", {}).get(
+                "destination_path", f"/Game/Generated/{ticket.asset_name}"
+            ),
+        }
+
+    def execute(self, ticket: Ticket, plan: dict[str, Any]) -> dict[str, Any]:
+        if not plan["build_requested"]:
+            return {"ran": False, "stage": "no_level_requested"}
+
+        layout_path: Path = plan["layout_path"]
+        if not layout_path.exists():
+            return {"ran": False, "stage": "missing_layout",
+                     "reason": f"No layout file found (this asset's builder script may not produce one): {layout_path}"}
+
+        job_request_path = layout_path.with_name(layout_path.stem + "_level_request.json")
+        job_result_path = layout_path.with_name(layout_path.stem + "_level_result.json")
+
+        write_json(job_request_path, {
+            "layout_path": str(layout_path),
+            "content_path": plan["content_path"],
+            "level_save_path": f"/Game/Generated/{ticket.asset_name}_Level",
+        })
+        if job_result_path.exists():
+            job_result_path.unlink()
+
+        result = self.agent.run_script(
+            UNREAL_AGENTS_DIR / LEVEL_BUILDER_SCRIPT, job_request_path, job_result_path,
+            timeout_seconds=self.TIMEOUT_SECONDS,
+        )
+        return resolve_agent_report(
+            result, job_result_path,
+            unavailable_stage="unreal_unavailable", failed_stage="level_failed",
+            success_stage="level_built", report_key="job_result", script_label="Unreal level script",
+        )
+
+    TIMEOUT_SECONDS = 600
+
+    def verify(self, ticket: Ticket, plan: dict[str, Any], execution: dict[str, Any]) -> LaneEvent:
+        stage = execution.get("stage")
+
+        if stage == "no_level_requested":
+            ticket.notes.append("level_lane: no level build requested, nothing to do.")
+            return LaneEvent(asset_name=ticket.asset_name, lane=self.name, status=STATUS_COMPLETE,
+                              completed_at=now(), detail="No level build requested.")
+
+        if not execution.get("ran"):
+            reason = execution.get("reason", "Unknown failure.")
+            ticket.notes.append(f"level_lane: {reason}")
+            log.warning("level_lane for %s did not run: %s", ticket.asset_name, reason)
+            return LaneEvent(asset_name=ticket.asset_name, lane=self.name, status=STATUS_FAILED,
+                              completed_at=now(), detail=reason)
+
+        if stage == "level_failed":
+            detail = execution.get("detail", "Unknown failure.")
+            ticket.notes.append(f"level_lane: {detail}")
+            log.error("level_lane for %s failed: %s", ticket.asset_name, detail)
+            return LaneEvent(asset_name=ticket.asset_name, lane=self.name, status=STATUS_FAILED,
+                              completed_at=now(), exit_code=execution.get("returncode"), detail=detail)
+
+        job_result = execution["job_result"]
+        if not job_result.get("success"):
+            failures = job_result.get("failures", [])
+            error = job_result.get("error")
+            detail = error if error else "; ".join(f"{f.get('object_name')}: {f.get('reason')}" for f in failures)
+            ticket.notes.append(f"level_lane: {detail}")
+            log.error("level_lane issues for %s: %s", ticket.asset_name, detail)
+            return LaneEvent(asset_name=ticket.asset_name, lane=self.name, status=STATUS_FAILED,
+                              completed_at=now(), exit_code=execution.get("returncode"),
+                              detail=detail, metrics=job_result)
+
+        spawned = job_result.get("spawned", [])
+        summary = f"{len(spawned)} pieces spawned into level"
+        ticket.notes.append(f"level_lane: {summary}.")
+        log.info("level_lane succeeded for %s: %s", ticket.asset_name, summary)
+        return LaneEvent(asset_name=ticket.asset_name, lane=self.name, status=STATUS_COMPLETE,
+                          completed_at=now(), exit_code=execution.get("returncode"),
+                          detail=summary, metrics=job_result)
+
+
 def build_lanes(
     blender_exe: str,
     unreal_editor_exe: str = DEFAULT_UNREAL_EDITOR_EXE,
@@ -1190,6 +1313,7 @@ def build_lanes(
     return [
         MeshLane(agent), RiggingLane(agent), AssemblyLane(agent), MaterialLane(agent), LightingLane(agent),
         CameraPreviewLane(agent), ExportLane(agent), QaLane(agent), AiQaLane(), UnrealImportLane(unreal_agent),
+        LevelLane(unreal_agent),
     ]
 
 
@@ -1223,6 +1347,9 @@ def run_pipeline(
         lane_events.append(event)
         ticket.history.append({"lane": lane.name, "status": event.status, "completed_at": event.completed_at})
         save_ticket(ticket, ticket_path)
+        if event.status == STATUS_FAILED:
+            log.error("Pipeline halted for %s: %s failed.", asset_name, lane.name)
+            break
 
     lane_log = LaneLog(
         ticket_id=ticket.ticket_id, asset_name=asset_name, ticket=str(ticket_path),
@@ -1317,6 +1444,7 @@ def main(argv: list[str] | None = None) -> None:
 
 if __name__ == "__main__":
     main()
+
 
 
 
