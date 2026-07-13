@@ -11,3 +11,16 @@ projects/Project_Gladiator/generated_lane_logs/
 projects/Project_Gladiator/generated_receipts/
 projects/Project_Gladiator/generated_fbx/
 projects/Project_Gladiator/generated_glb/
+
+# ---- Unreal Engine generated junk (regenerable, never commit) ----
+# Applies to every project copy via **/ prefix
+**/Intermediate/
+**/Binaries/
+**/Saved/
+**/DerivedDataCache/
+# Loose UE-generated files
+*.pdb
+*.VC.db
+*.opensdf
+*.sdf
+*.suo
